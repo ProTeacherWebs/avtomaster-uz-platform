@@ -45,7 +45,7 @@
 - [x] Проверить `tsc`, `eslint`, `build`, обновить `TASKS.md`, сделать коммит и `git push`
 
 ## Этап 6: Финальные проверки (ESLint, TypeScript, Build, Playwright E2E)
-- [ ] Установить и настроить Playwright (`playwright.config.ts`)
-- [ ] Написать E2E-тесты для публичного сайта, AI-ассистента (БД + AI + edit/delete), формы обратной связи, админ-панели и `/tg`
-- [ ] Прогнать `npm run lint`, `npx tsc --noEmit`, `npm run build` и `npx playwright test`
-- [ ] Обновить `TASKS.md` и `CONTEXT_HANDOFF.md`, сделать финальный коммит и `git push`
+- [x] Установить и настроить Playwright (`playwright.config.ts`)
+- [x] Написать E2E-тесты для публичного сайта, AI-ассистента (БД + AI + edit/delete), формы обратной связи, админ-панели и `/tg`
+- [x] Прогнать `npm run lint`, `npx tsc --noEmit`, `npm run build` и `npx playwright test`
+- [x] Обновить `TASKS.md` и `CONTEXT_HANDOFF.md`, сделать финальный коммит и `git push`
