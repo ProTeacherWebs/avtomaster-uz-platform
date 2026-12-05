@@ -38,11 +38,11 @@
 - [x] Проверить `tsc`, `eslint`, `build`, обновить `TASKS.md`, сделать коммит и `git push`
 
 ## Этап 5: Telegram Mini App (`/tg`) и уведомления в Telegram-бота
-- [ ] Реализовать отправку заявок обратной связи в Telegram-бота (`src/lib/telegram.ts`)
-- [ ] Создать маршрут `/api/telegram/webhook` для ответа бота кнопкой открытия Mini App
-- [ ] Создать интерфейс Telegram Mini App (`/tg`) с подключением Telegram WebApp SDK, прайсом в сумах, формой записи и встроенным AI-ассистентом
-- [ ] Подготовить пошаговую инструкцию настройки BotFather, Mini App, Gemini/Groq ключей
-- [ ] Проверить `tsc`, `eslint`, `build`, обновить `TASKS.md`, сделать коммит и `git push`
+- [x] Реализовать отправку заявок обратной связи в Telegram-бота (`src/lib/telegram.ts`)
+- [x] Создать маршрут `/api/telegram/webhook` для ответа бота кнопкой открытия Mini App
+- [x] Создать интерфейс Telegram Mini App (`/tg`) с подключением Telegram WebApp SDK, прайсом в сумах, формой записи и встроенным AI-ассистентом
+- [x] Подготовить пошаговую инструкцию настройки BotFather, Mini App, Gemini/Groq ключей
+- [x] Проверить `tsc`, `eslint`, `build`, обновить `TASKS.md`, сделать коммит и `git push`
 
 ## Этап 6: Финальные проверки (ESLint, TypeScript, Build, Playwright E2E)
 - [ ] Установить и настроить Playwright (`playwright.config.ts`)
