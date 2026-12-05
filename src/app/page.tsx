@@ -1,14 +1,15 @@
 import { AutoServiceLanding } from "@/components/AutoServiceLanding";
 import { AiAssistantWidget } from "@/components/AiAssistantWidget";
-import { DEFAULT_SERVICES, DEFAULT_SITE_CONTENT } from "@/lib/default-data";
+import { getPublicSiteData } from "@/lib/site-data";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const { content, services } = await getPublicSiteData();
+
   return (
     <>
-      <AutoServiceLanding
-        content={DEFAULT_SITE_CONTENT}
-        services={DEFAULT_SERVICES}
-      />
+      <AutoServiceLanding content={content} services={services} />
       <AiAssistantWidget />
     </>
   );

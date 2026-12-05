@@ -18,14 +18,14 @@
 - [x] Проверить `tsc`, `eslint`, `build`, отредактировать `TASKS.md`, сделать коммит и `git push`
 
 ## Этап 3: База данных Neon (через CLI), Drizzle ORM и серверные API
-- [ ] Создать проект и БД в Neon через `neon` CLI, сохранить `DATABASE_URL` в `.env.local` и создать `.env.example`
-- [ ] Установить `drizzle-orm`, `drizzle-kit`, `@neondatabase/serverless`, `tsx`
-- [ ] Описать схему БД (`src/db/schema.ts`), клиент (`src/db/index.ts`) и seed-скрипт (`src/db/seed.ts`) с ценами в сум и контактами Ташкента
-- [ ] Применить схему в Neon и заполнить начальными данными
-- [ ] Реализовать серверный AI-сервис (поиск по БД -> Gemini 3.1 Flash Lite / Groq -> запись Q&A в БД)
-- [ ] Реализовать все API маршруты (`/api/site`, `/api/chat`, `/api/chat/[id]`, `/api/feedback`, `/api/admin/*`)
-- [ ] Подключить главную страницу и виджет AI-ассистента к реальным API (убрать локальные моки)
-- [ ] Проверить `tsc`, `eslint`, `build`, обновить `TASKS.md`, сделать коммит и `git push`
+- [x] Создать проект и БД в Neon через `neon` CLI, сохранить `DATABASE_URL` в `.env.local` и создать `.env.example`
+- [x] Установить `drizzle-orm`, `drizzle-kit`, `@neondatabase/serverless`, `tsx`
+- [x] Описать схему БД (`src/db/schema.ts`), клиент (`src/db/index.ts`) и seed-скрипт (`src/db/seed.ts`) с ценами в сум и контактами Ташкента
+- [x] Применить схему в Neon и заполнить начальными данными
+- [x] Реализовать серверный AI-сервис (поиск по БД -> Gemini 3.1 Flash Lite / Groq -> запись Q&A в БД)
+- [x] Реализовать все API маршруты (`/api/site`, `/api/chat`, `/api/chat/[id]`, `/api/feedback`, `/api/admin/*`)
+- [x] Подключить главную страницу и виджет AI-ассистента к реальным API (убрать локальные моки)
+- [x] Проверить `tsc`, `eslint`, `build`, обновить `TASKS.md`, сделать коммит и `git push`
 
 ## Этап 4: Админ-панель (`/admin`)
 - [ ] Реализовать cookie-авторизацию (`/admin/login` + middleware/helper)
