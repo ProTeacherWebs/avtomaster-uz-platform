@@ -7,7 +7,7 @@ test.describe("AvtoMaster UZ — E2E", () => {
     await page.goto("/");
 
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByText("+998 71 200 45 67").first()).toBeVisible();
+    await expect(page.getByText("+998 98 750 00 05").first()).toBeVisible();
 
     const totalBefore = await page.getByTestId("calculator-total").textContent();
     expect(totalBefore).toContain("сум");

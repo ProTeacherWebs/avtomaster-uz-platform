@@ -278,7 +278,7 @@ export function TelegramMiniApp({ content, services }: TelegramMiniAppProps) {
                 required
                 value={phone}
                 onChange={(e) => setPhone(formatUzPhone(e.target.value))}
-                placeholder="+998 90 123 45 67"
+                placeholder="+998 98 750 00 05"
                 className="w-full px-3 py-2 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-sm font-mono"
               />
             </div>

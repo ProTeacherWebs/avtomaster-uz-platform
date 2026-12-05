@@ -581,7 +581,7 @@ export function AutoServiceLanding({
                       required
                       value={phone}
                       onChange={(e) => setPhone(formatUzPhone(e.target.value))}
-                      placeholder="+998 90 123 45 67"
+                      placeholder="+998 98 750 00 05"
                       className="w-full px-3.5 py-2.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)] focus:bg-white text-sm font-mono tabular-nums"
                     />
                   </div>
