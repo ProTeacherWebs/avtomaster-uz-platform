@@ -276,6 +276,7 @@ export function AiAssistantWidget({ embedded = false }: AiAssistantWidgetProps) 
                   exit={{ opacity: 0, scale: 0.96 }}
                   transition={{ duration: 0.2 }}
                   data-testid={`chat-message-${msg.role}`}
+                  data-source={msg.source}
                   className={cn(
                     "flex flex-col max-w-[90%]",
                     isUser ? "ml-auto items-end" : "mr-auto items-start"
@@ -320,32 +321,29 @@ export function AiAssistantWidget({ embedded = false }: AiAssistantWidgetProps) 
                     )}
                   </div>
 
-                  <div className="mt-1 flex items-center gap-2 text-[11px] text-[var(--ink-secondary)] px-1">
-                    {!isUser && (
-                      <span>
-                        {msg.source === "db" ? "База сервиса" : "AI-консультант"}
-                      </span>
-                    )}
-                    {msg.isEdited && <span>(изменено)</span>}
-                    {!isEditing && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => startEdit(msg)}
-                          className="hover:text-[var(--ink-primary)] underline-offset-2 hover:underline cursor-pointer"
-                        >
-                          Изменить
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void deleteMessage(msg.id)}
-                          className="hover:text-red-700 underline-offset-2 hover:underline cursor-pointer"
-                        >
-                          Удалить
-                        </button>
-                      </>
-                    )}
-                  </div>
+                  {isUser && (
+                    <div className="mt-1 flex items-center gap-2 text-[11px] text-[var(--ink-secondary)] px-1">
+                      {msg.isEdited && <span>(изменено)</span>}
+                      {!isEditing && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => startEdit(msg)}
+                            className="hover:text-[var(--ink-primary)] underline-offset-2 hover:underline cursor-pointer"
+                          >
+                            Изменить
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void deleteMessage(msg.id)}
+                            className="hover:text-red-700 underline-offset-2 hover:underline cursor-pointer"
+                          >
+                            Удалить
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </motion.div>
               );
             })}

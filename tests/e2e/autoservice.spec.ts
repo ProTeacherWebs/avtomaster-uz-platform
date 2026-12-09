@@ -41,9 +41,14 @@ test.describe("AvtoMaster UZ — 2.5D Parallax & Full-Stack E2E", () => {
     await input.fill("Сколько стоит замена масла в двигателе?");
     await panel.getByRole("button", { name: "Отправить" }).click();
 
-    await expect(panel.getByText("База сервиса").first()).toBeVisible({
+    await expect(
+      panel.locator('[data-testid="chat-message-assistant"][data-source="db"]').first()
+    ).toBeVisible({
       timeout: 15_000,
     });
+    await expect(
+      panel.locator('[data-testid="chat-message-assistant"]').first().getByRole("button")
+    ).toHaveCount(0);
     await expect(panel.getByText("180 000 сум").first()).toBeVisible();
 
     // 2. Уникальный новый вопрос -> ответ AI-консультанта + автосохранение в БД
@@ -54,7 +59,9 @@ test.describe("AvtoMaster UZ — 2.5D Parallax & Full-Stack E2E", () => {
     await input.fill(uniqueQuestion);
     await panel.getByRole("button", { name: "Отправить" }).click();
 
-    await expect(panel.getByText("AI-консультант").first()).toBeVisible({
+    await expect(
+      panel.locator('[data-testid="chat-message-assistant"][data-source="ai"]').first()
+    ).toBeVisible({
       timeout: 15_000,
     });
 
