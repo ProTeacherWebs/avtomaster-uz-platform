@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
-import { formatUzs } from "@/lib/format";
+import { formatUzs, cn } from "@/lib/format";
 import type { SiteContentMap, ServiceItem } from "@/lib/default-data";
 import { PricingDialog, BookingDialog } from "./ServiceDialogs";
 
@@ -23,6 +23,16 @@ function invLerp(a: number, b: number, v: number): number {
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
+
+const CHAPTER_STOPS = [
+  { label: "Начало", p: 0.0 },
+  { label: "Диагностика", p: 0.21 },
+  { label: "Плановое ТО", p: 0.35 },
+  { label: "Развал 3D", p: 0.49 },
+  { label: "Двигатель и ГРМ", p: 0.63 },
+  { label: "Тормозная система", p: 0.77 },
+  { label: "Контакты и запись", p: 0.96 },
+];
 
 export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
   const [p, setP] = useState(0);
@@ -52,6 +62,10 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
     services.find((s) => s.category === "ТО и масла") ?? services[0];
   const alignService =
     services.find((s) => s.category === "Ходовая") ?? services[0];
+  const engineService =
+    services.find((s) => s.category === "Двигатель") ?? services[0];
+  const brakeService =
+    services.find((s) => s.category === "Тормоза") ?? services[0];
 
   const scrollToProgress = useCallback((target: number) => {
     const maxScroll = Math.max(
@@ -172,45 +186,71 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
     };
   }, [screenshotMode]);
 
-  // Transition progress windows (strict one-way, zero pre-activation flashes)
-  const t12 = easeInOutCubic(invLerp(0.16, 0.22, p)); // S1 -> S2 lateral steel pillar wipe
-  const t23 = easeInOutCubic(invLerp(0.37, 0.43, p)); // S2 -> S3 vertical beam lift wipe
-  const t34 = easeInOutCubic(invLerp(0.58, 0.64, p)); // S3 -> S4 lateral steel pillar wipe
-  const t45 = easeInOutCubic(invLerp(0.78, 0.85, p)); // S4 -> S5 symmetrical bay doors part
+  // 6 one-way physical transition windows across 7 chapters
+  const t12 = easeInOutCubic(invLerp(0.11, 0.16, p)); // S1 -> S2 lateral pillar (R -> L)
+  const t23 = easeInOutCubic(invLerp(0.25, 0.30, p)); // S2 -> S3 vertical beam (B -> T)
+  const t34 = easeInOutCubic(invLerp(0.39, 0.44, p)); // S3 -> S4 lateral pillar (L -> R)
+  const t45 = easeInOutCubic(invLerp(0.53, 0.58, p)); // S4 -> S5 vertical beam (B -> T)
+  const t56 = easeInOutCubic(invLerp(0.67, 0.72, p)); // S5 -> S6 lateral pillar (R -> L)
+  const t67 = easeInOutCubic(invLerp(0.81, 0.87, p)); // S6 -> S7 symmetrical parting bay doors
 
   // Local chapter progress [0..1]
-  const s1Local = invLerp(0.0, 0.20, p);
-  const s2Local = invLerp(0.20, 0.41, p);
-  const s3Local = invLerp(0.41, 0.62, p);
-  const s4Local = invLerp(0.62, 0.82, p);
-  const s5Local = invLerp(0.82, 1.0, p);
+  const s1Local = invLerp(0.0, 0.15, p);
+  const s2Local = invLerp(0.14, 0.29, p);
+  const s3Local = invLerp(0.28, 0.43, p);
+  const s4Local = invLerp(0.42, 0.57, p);
+  const s5Local = invLerp(0.56, 0.71, p);
+  const s6Local = invLerp(0.70, 0.85, p);
+  const s7Local = invLerp(0.84, 1.0, p);
 
-  // Strict culling: keep <= 2 active scenes at any scroll p
-  const showS1 = p < 0.225;
-  const showS2 = p >= 0.16 && p < 0.435;
-  const showS3 = p >= 0.37 && p < 0.645;
-  const showS4 = p >= 0.58 && p < 0.855;
-  const showS5 = p >= 0.78;
+  // Strict culling: keep <= 2 active scenes mounted at any scroll p
+  const showS1 = p < 0.165;
+  const showS2 = p >= 0.11 && p < 0.305;
+  const showS3 = p >= 0.25 && p < 0.445;
+  const showS4 = p >= 0.39 && p < 0.585;
+  const showS5 = p >= 0.53 && p < 0.725;
+  const showS6 = p >= 0.67 && p < 0.875;
+  const showS7 = p >= 0.81;
 
-  // Header hidden at p = 0, revealed cleanly after scroll starts
+  // Header & chapter rail hidden at p = 0, revealed cleanly after scroll starts
   const headerVisible = p > 0.03;
+
+  // Active chapter index for right-edge rail
+  const activeChapterIdx =
+    p < 0.14
+      ? 0
+      : p < 0.28
+        ? 1
+        : p < 0.42
+          ? 2
+          : p < 0.56
+            ? 3
+            : p < 0.7
+              ? 4
+              : p < 0.84
+                ? 5
+                : 6;
 
   // Opposing pointer shifts (disabled on reduced motion)
   const px = reducedMotion ? 0 : pointer.x;
   const py = reducedMotion ? 0 : pointer.y;
 
   // Cover title drift and fade
-  const coverTitleOpacity = 1 - invLerp(0.02, 0.14, p);
+  const coverTitleOpacity = 1 - invLerp(0.015, 0.105, p);
   const coverTitleY = reducedMotion ? 0 : -s1Local * 64 + py * -6;
 
   // Copy beat opacities (clean rest windows)
   const s2CopyOpacity =
-    invLerp(0.205, 0.245, p) * (1 - invLerp(0.35, 0.385, p));
+    invLerp(0.15, 0.185, p) * (1 - invLerp(0.235, 0.265, p));
   const s3CopyOpacity =
-    invLerp(0.415, 0.455, p) * (1 - invLerp(0.56, 0.595, p));
+    invLerp(0.29, 0.325, p) * (1 - invLerp(0.375, 0.405, p));
   const s4CopyOpacity =
-    invLerp(0.625, 0.665, p) * (1 - invLerp(0.76, 0.795, p));
-  const s5CopyOpacity = invLerp(0.835, 0.885, p);
+    invLerp(0.43, 0.465, p) * (1 - invLerp(0.515, 0.545, p));
+  const s5CopyOpacity =
+    invLerp(0.57, 0.605, p) * (1 - invLerp(0.655, 0.685, p));
+  const s6CopyOpacity =
+    invLerp(0.71, 0.745, p) * (1 - invLerp(0.795, 0.825, p));
+  const s7CopyOpacity = invLerp(0.855, 0.905, p);
 
   function toggleService(id: number) {
     setSelectedIds((prev) =>
@@ -218,10 +258,15 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
     );
   }
 
+  function openBookingWith(serviceName: string) {
+    setBookingDraft({ serviceName, message: "" });
+    setBookingOpen(true);
+  }
+
   return (
     <div className="relative bg-[#111315] text-[#f1f0ec]">
-      {/* Scroll-height spacer driving reversible progress p in [0..1] */}
-      <div className="h-[560vh]" aria-hidden="true" />
+      {/* Scroll-height spacer driving reversible progress p in [0..1] across 7 chapters */}
+      <div className="h-[760vh]" aria-hidden="true" />
 
       {/* Minimal boot loader (hidden immediately in ?screenshot=1 mode) */}
       {!stageReady && !screenshotMode && (
@@ -274,6 +319,52 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
         </div>
       </header>
 
+      {/* Subtle right-edge chapter progress rail (hidden at p = 0) */}
+      <nav
+        aria-label="Главы сервиса"
+        aria-hidden={!headerVisible}
+        inert={!headerVisible ? true : undefined}
+        style={{
+          opacity: headerVisible ? 1 : 0,
+          visibility: headerVisible ? "visible" : "hidden",
+          pointerEvents: headerVisible ? "auto" : "none",
+        }}
+        className="hidden md:flex fixed right-5 top-1/2 -translate-y-1/2 z-30 flex-col items-end gap-2.5 transition-opacity duration-300"
+      >
+        {CHAPTER_STOPS.map((ch, idx) => {
+          const active = idx === activeChapterIdx;
+          return (
+            <button
+              key={ch.label}
+              type="button"
+              onClick={() => scrollToProgress(ch.p)}
+              aria-label={ch.label}
+              aria-current={active ? "step" : undefined}
+              className="group flex items-center gap-2.5 py-1 cursor-pointer"
+            >
+              <span
+                className={cn(
+                  "text-[11px] font-medium transition-opacity duration-200",
+                  active
+                    ? "opacity-100 text-[#f1f0ec]"
+                    : "opacity-0 group-hover:opacity-90 text-[#c2c7cc]"
+                )}
+              >
+                {ch.label}
+              </span>
+              <span
+                className={cn(
+                  "block h-[2px] rounded-full transition-all duration-300",
+                  active
+                    ? "w-7 bg-[#d94e1f]"
+                    : "w-3.5 bg-[#6c747c] group-hover:w-5 group-hover:bg-[#f1f0ec]"
+                )}
+              />
+            </button>
+          );
+        })}
+      </nav>
+
       {/* Fixed 2.5D Multi-Plane Viewport Stage */}
       <main className="fixed inset-0 z-10 overflow-hidden bg-[#111315]">
         {/* ================= SCENE 1: FULL-BLEED OPENING COVER ================= */}
@@ -282,7 +373,6 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
             aria-label="Обложка автосервиса"
             className="absolute inset-0 overflow-hidden"
           >
-            {/* z-scene: 16:9 overscan workshop plate */}
             <div
               className="absolute -inset-[6%]"
               style={{
@@ -302,7 +392,7 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
               />
             </div>
 
-            {/* Monumental Z-Sandwiched Cover Title (between z-scene and z-near foreground) */}
+            {/* Monumental Z-Sandwiched Cover Title */}
             <div
               className="absolute inset-x-0 top-[10dvh] sm:top-[11dvh] flex flex-col items-center text-center px-4 pointer-events-none select-none"
               style={{
@@ -325,7 +415,7 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
               </p>
             </div>
 
-            {/* z-mid: subtle grounded lower-left workshop steel platform */}
+            {/* z-mid grounded lower-left workshop steel platform */}
             <div
               aria-hidden="true"
               className="absolute bottom-0 left-0 w-[34vw] max-w-[420px] h-[22dvh] pointer-events-none"
@@ -339,7 +429,7 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
               }}
             />
 
-            {/* z-near: foreground concrete/steel bay aperture columns overlapping outer edges of the monumental title */}
+            {/* z-near foreground bay aperture columns */}
             <div
               aria-hidden="true"
               className="absolute inset-y-[-6%] left-[-3%] w-[9vw] min-w-[44px] max-w-[130px] pointer-events-none bg-[#121518] border-r border-[#262b30]"
@@ -361,7 +451,6 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
               }}
             />
 
-            {/* Cover bottom-left concise contact anchor (stays above lower-left foreground) */}
             <div
               className="absolute bottom-6 left-6 sm:left-10 z-20 flex flex-wrap items-center gap-4 text-xs sm:text-sm"
               style={{ opacity: coverTitleOpacity }}
@@ -391,7 +480,6 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
                   : "none",
             }}
           >
-            {/* z-scene */}
             <div
               className="absolute -inset-[6%]"
               style={{
@@ -411,18 +499,6 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
               />
             </div>
 
-            {/* z-near right edge framing silhouette */}
-            <div
-              aria-hidden="true"
-              className="absolute inset-y-[-6%] right-[-4%] w-[6vw] max-w-[90px] bg-[#101214] pointer-events-none"
-              style={{
-                transform: `translate3d(${(s2Local * 60 + px * 22).toFixed(
-                  1
-                )}px, 0, 0)`,
-              }}
-            />
-
-            {/* Calm left 48% copy pocket */}
             <div
               className="absolute inset-y-0 left-0 w-full md:w-[46%] flex flex-col justify-center px-7 sm:px-14 lg:px-20"
               style={{
@@ -458,7 +534,6 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
           </section>
         )}
 
-        {/* One-way lateral solid steel pillar wipe between S1 and S2 */}
         {t12 > 0 && t12 < 1 && (
           <div
             aria-hidden="true"
@@ -482,7 +557,6 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
                   : "none",
             }}
           >
-            {/* z-scene */}
             <div
               className="absolute -inset-[6%]"
               style={{
@@ -502,9 +576,8 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
               />
             </div>
 
-            {/* Calm right 48% copy pocket */}
             <div
-              className="absolute inset-y-0 right-0 w-full md:w-[46%] flex flex-col justify-center px-7 sm:px-14 lg:px-20"
+              className="absolute inset-y-0 right-0 w-full md:w-[46%] flex flex-col justify-center px-7 sm:px-14 lg:px-20 md:pr-24"
               style={{
                 opacity: s3CopyOpacity,
                 transform: `translate3d(0, ${((1 - s3CopyOpacity) * 18).toFixed(
@@ -520,7 +593,7 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
                 Плановое ТО без ожидания запчастей
               </h2>
               <p className="mt-4 text-sm sm:text-base text-[#cfd4d9] leading-relaxed max-w-md">
-                Меняем моторные и трансмиссионные масла, фильтры и ремни ГРМ за один визит. Оригинальные расходники для Chevrolet, Kia, Hyundai и BYD держим на складе.
+                Меняем моторные и трансмиссионные масла, фильтры и расходники за один визит. Оригинальные комплектующие для Chevrolet, Kia, Hyundai и BYD держим на складе.
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-4">
                 <span className="font-mono tabular-nums text-lg font-semibold text-[#f1f0ec]">
@@ -538,7 +611,6 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
           </section>
         )}
 
-        {/* One-way vertical solid overhead crossbeam wipe between S2 and S3 */}
         {t23 > 0 && t23 < 1 && (
           <div
             aria-hidden="true"
@@ -562,7 +634,6 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
                   : "none",
             }}
           >
-            {/* z-scene */}
             <div
               className="absolute -inset-[6%]"
               style={{
@@ -582,7 +653,6 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
               />
             </div>
 
-            {/* Calm left 48% copy pocket */}
             <div
               className="absolute inset-y-0 left-0 w-full md:w-[46%] flex flex-col justify-center px-7 sm:px-14 lg:px-20"
               style={{
@@ -608,13 +678,9 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
                 </span>
                 <button
                   type="button"
-                  onClick={() => {
-                    setBookingDraft({
-                      serviceName: alignService?.name ?? "3D развал-схождение",
-                      message: "",
-                    });
-                    setBookingOpen(true);
-                  }}
+                  onClick={() =>
+                    openBookingWith(alignService?.name ?? "3D развал-схождение")
+                  }
                   className="px-4 py-2 rounded-md text-xs sm:text-sm font-semibold bg-[#202429] text-[#f1f0ec] border border-[#3e454d] hover:border-[#f1f0ec] transition-colors cursor-pointer"
                 >
                   Записаться на стенд
@@ -624,7 +690,6 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
           </section>
         )}
 
-        {/* One-way lateral solid steel pillar wipe between S3 and S4 */}
         {t34 > 0 && t34 < 1 && (
           <div
             aria-hidden="true"
@@ -636,29 +701,190 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
           />
         )}
 
-        {/* ================= SCENE 5: FINALE & TASHKENT CONTACTS ================= */}
+        {/* ================= SCENE 5: ДВИГАТЕЛЬ И ЗАМЕНА ГРМ ================= */}
         {showS5 && (
+          <section
+            aria-label="Двигатель и замена ГРМ"
+            className="absolute inset-0 overflow-hidden"
+            style={{
+              clipPath:
+                t45 < 1
+                  ? `inset(${((1 - t45) * 100).toFixed(2)}% 0 0 0)`
+                  : "none",
+            }}
+          >
+            <div
+              className="absolute -inset-[6%]"
+              style={{
+                transform: `translate3d(${(px * -10 + s5Local * 16).toFixed(
+                  1
+                )}px, ${(-s5Local * 20 + py * -6).toFixed(1)}px, 0) scale(${(
+                  1.07 +
+                  s5Local * 0.05
+                ).toFixed(4)})`,
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/layers/s6-engine.jpg"
+                alt="Моторный участок: замена комплекта ГРМ и ремонт двигателя"
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            <div
+              className="absolute inset-y-0 right-0 w-full md:w-[46%] flex flex-col justify-center px-7 sm:px-14 lg:px-20 md:pr-24"
+              style={{
+                opacity: s5CopyOpacity,
+                transform: `translate3d(0, ${((1 - s5CopyOpacity) * 18).toFixed(
+                  1
+                )}px, 0)`,
+                pointerEvents: s5CopyOpacity > 0.3 ? "auto" : "none",
+              }}
+            >
+              <h2
+                style={{ fontSize: "clamp(1.75rem, min(3.4vw, 5.4dvh), 3.1rem)" }}
+                className="font-bold tracking-tight leading-[1.1] text-[#f1f0ec]"
+              >
+                Двигатель и ГРМ по заводским моментам
+              </h2>
+              <p className="mt-4 text-sm sm:text-base text-[#cfd4d9] leading-relaxed max-w-md">
+                Меняем комплекты ремня и цепи ГРМ с выставлением фаз специнструментом, чистим дроссельную заслонку и выдаём гарантию 6 месяцев или 10 000 км.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-4">
+                <span className="font-mono tabular-nums text-lg font-semibold text-[#f1f0ec]">
+                  {formatUzs(engineService?.priceUzs ?? 850000)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openBookingWith(
+                      engineService?.name ?? "Замена комплекта ремня ГРМ"
+                    )
+                  }
+                  className="px-4 py-2 rounded-md text-xs sm:text-sm font-semibold bg-[#202429] text-[#f1f0ec] border border-[#3e454d] hover:border-[#f1f0ec] transition-colors cursor-pointer"
+                >
+                  Записаться к мотористу
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {t45 > 0 && t45 < 1 && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 h-[14dvh] min-h-[72px] bg-[#14171a] border-y border-[#2b3036] pointer-events-none z-20"
+            style={{
+              top: `${((1 - t45) * 100 - 7).toFixed(2)}%`,
+              boxShadow: "0 0 56px rgba(8,10,12,0.85)",
+            }}
+          />
+        )}
+
+        {/* ================= SCENE 6: ТОРМОЗНАЯ СИСТЕМА ================= */}
+        {showS6 && (
+          <section
+            aria-label="Тормозная система и проточка дисков"
+            className="absolute inset-0 overflow-hidden"
+            style={{
+              clipPath:
+                t56 < 1
+                  ? `inset(0 0 0 ${((1 - t56) * 100).toFixed(2)}%)`
+                  : "none",
+            }}
+          >
+            <div
+              className="absolute -inset-[6%]"
+              style={{
+                transform: `translate3d(${(px * -10 - s6Local * 18).toFixed(
+                  1
+                )}px, ${(py * -6).toFixed(1)}px, 0) scale(${(
+                  1.07 +
+                  s6Local * 0.05
+                ).toFixed(4)})`,
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/layers/s7-brakes.jpg"
+                alt="Обслуживание тормозных дисков и суппортов"
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            <div
+              className="absolute inset-y-0 left-0 w-full md:w-[46%] flex flex-col justify-center px-7 sm:px-14 lg:px-20"
+              style={{
+                opacity: s6CopyOpacity,
+                transform: `translate3d(0, ${((1 - s6CopyOpacity) * 18).toFixed(
+                  1
+                )}px, 0)`,
+                pointerEvents: s6CopyOpacity > 0.3 ? "auto" : "none",
+              }}
+            >
+              <h2
+                style={{ fontSize: "clamp(1.75rem, min(3.4vw, 5.4dvh), 3.1rem)" }}
+                className="font-bold tracking-tight leading-[1.1] text-[#f1f0ec]"
+              >
+                Тормоза без биения и скрипа в жару
+              </h2>
+              <p className="mt-4 text-sm sm:text-base text-[#cfd4d9] leading-relaxed max-w-md">
+                Протачиваем тормозные диски прямо на ступице, обслуживаем направляющие суппортов высокотемпературной смазкой и меняем тормозную жидкость по прибору.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-4">
+                <span className="font-mono tabular-nums text-lg font-semibold text-[#f1f0ec]">
+                  от {formatUzs(brakeService?.priceUzs ?? 160000)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openBookingWith(
+                      brakeService?.name ?? "Замена тормозных колодок"
+                    )
+                  }
+                  className="px-4 py-2 rounded-md text-xs sm:text-sm font-semibold bg-[#202429] text-[#f1f0ec] border border-[#3e454d] hover:border-[#f1f0ec] transition-colors cursor-pointer"
+                >
+                  Проверить тормоза
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {t56 > 0 && t56 < 1 && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-y-0 w-[14vw] min-w-[96px] bg-[#14171a] border-x border-[#2b3036] pointer-events-none z-20"
+            style={{
+              left: `${((1 - t56) * 100 - 7).toFixed(2)}%`,
+              boxShadow: "0 0 60px rgba(8,10,12,0.85)",
+            }}
+          />
+        )}
+
+        {/* ================= SCENE 7: FINALE & TASHKENT CONTACTS ================= */}
+        {showS7 && (
           <section
             aria-label="Контакты и запись в Ташкенте"
             className="absolute inset-0 overflow-hidden"
             style={{
               clipPath:
-                t45 < 1
-                  ? `inset(0 ${((1 - t45) * 50).toFixed(2)}% 0 ${(
-                      (1 - t45) *
+                t67 < 1
+                  ? `inset(0 ${((1 - t67) * 50).toFixed(2)}% 0 ${(
+                      (1 - t67) *
                       50
                     ).toFixed(2)}%)`
                   : "none",
             }}
           >
-            {/* z-scene twilight architectural finale */}
             <div
               className="absolute -inset-[6%]"
               style={{
                 transform: `translate3d(${(px * -8).toFixed(1)}px, ${(
-                  -s5Local * 14 +
+                  -s7Local * 14 +
                   py * -5
-                ).toFixed(1)}px, 0) scale(${(1.06 + s5Local * 0.04).toFixed(
+                ).toFixed(1)}px, 0) scale(${(1.06 + s7Local * 0.04).toFixed(
                   4
                 )})`,
               }}
@@ -671,15 +897,15 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
               />
             </div>
 
-            {/* Upper calm twilight sky + dark facade copy pocket (top 12%..56%) */}
+            {/* Upper calm twilight sky + dark facade copy pocket */}
             <div
               className="absolute inset-x-0 top-[11dvh] sm:top-[13dvh] px-6 flex flex-col items-center text-center"
               style={{
-                opacity: s5CopyOpacity,
-                transform: `translate3d(0, ${((1 - s5CopyOpacity) * 14).toFixed(
+                opacity: s7CopyOpacity,
+                transform: `translate3d(0, ${((1 - s7CopyOpacity) * 14).toFixed(
                   1
                 )}px, 0)`,
-                pointerEvents: s5CopyOpacity > 0.3 ? "auto" : "none",
+                pointerEvents: s7CopyOpacity > 0.3 ? "auto" : "none",
               }}
             >
               <h2
@@ -724,28 +950,28 @@ export function ParallaxShowcase({ content, services }: ParallaxShowcaseProps) {
           </section>
         )}
 
-        {/* Symmetrical parting bay doors between S4 and S5 */}
-        {t45 > 0 && t45 < 1 && (
+        {/* Symmetrical parting bay doors between S6 and S7 */}
+        {t67 > 0 && t67 < 1 && (
           <>
             <div
               aria-hidden="true"
               className="absolute inset-y-0 left-0 w-1/2 bg-[#14171a] border-r border-[#2b3036] pointer-events-none z-20"
               style={{
-                transform: `translate3d(${(-t45 * 100).toFixed(2)}%, 0, 0)`,
+                transform: `translate3d(${(-t67 * 100).toFixed(2)}%, 0, 0)`,
               }}
             />
             <div
               aria-hidden="true"
               className="absolute inset-y-0 right-0 w-1/2 bg-[#14171a] border-l border-[#2b3036] pointer-events-none z-20"
               style={{
-                transform: `translate3d(${(t45 * 100).toFixed(2)}%, 0, 0)`,
+                transform: `translate3d(${(t67 * 100).toFixed(2)}%, 0, 0)`,
               }}
             />
           </>
         )}
       </main>
 
-      {/* Native <dialog> Modals for Pricing Calculator & Booking */}
+      {/* Smooth Motion Modals for Pricing Calculator & Booking */}
       <PricingDialog
         open={pricingOpen}
         onClose={() => setPricingOpen(false)}

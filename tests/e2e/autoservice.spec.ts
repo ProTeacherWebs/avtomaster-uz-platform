@@ -47,8 +47,10 @@ test.describe("AvtoMaster UZ — 2.5D Parallax & Full-Stack E2E", () => {
     await expect(panel.getByText("180 000 сум").first()).toBeVisible();
 
     // 2. Уникальный новый вопрос -> ответ AI-консультанта + автосохранение в БД
-    const randCode = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-    const uniqueQuestion = `Подскажите про редкий узел ${randCode}?`;
+    const stamp = Date.now().toString(36);
+    const randA = Math.random().toString(36).slice(2, 8);
+    const randB = Math.random().toString(36).slice(2, 8);
+    const uniqueQuestion = `квантовый_${stamp} деталь_${randA} модель_${randB}?`;
     await input.fill(uniqueQuestion);
     await panel.getByRole("button", { name: "Отправить" }).click();
 
