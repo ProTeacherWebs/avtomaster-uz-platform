@@ -2,13 +2,13 @@
 
 :root {
   --surface-canvas: #f3f4f2;
-  --surface-card: #ffffff;
+  --surface-card: #fcfcfb;
   --surface-subtle: #eaede9;
-  --surface-dark: #181b1e;
-  --surface-dark-elevated: #23272b;
+  --surface-dark: #14171a;
+  --surface-dark-elevated: #202428;
   --ink-primary: #14171a;
   --ink-secondary: #525b63;
-  --ink-on-dark: #f2f4f2;
+  --ink-on-dark: #f1f0ec;
   --border-hairline: #d8ddd8;
   --accent-signal: #d94e1f;
   --accent-signal-hover: #be4117;

@@ -1,4 +1,4 @@
-import { AutoServiceLanding } from "@/components/AutoServiceLanding";
+import { ParallaxShowcase } from "@/components/ParallaxShowcase";
 import { AiAssistantWidget } from "@/components/AiAssistantWidget";
 import { getPublicSiteData } from "@/lib/site-data";
 
@@ -9,7 +9,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <AutoServiceLanding content={content} services={services} />
+      <ParallaxShowcase content={content} services={services} />
       <AiAssistantWidget />
     </>
   );

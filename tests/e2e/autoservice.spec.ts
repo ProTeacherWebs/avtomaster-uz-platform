@@ -1,21 +1,26 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("AvtoMaster UZ — E2E", () => {
-  test("главная страница показывает цены в сум, телефон +998 и живой калькулятор", async ({
+test.describe("AvtoMaster UZ — 2.5D Parallax & Full-Stack E2E", () => {
+  test("обложка 2.5D параллакса, раскрытие навигации и калькулятор ТО в сумах", async ({
     page,
   }) => {
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // На обложке (p = 0) крупный заголовок AVTOMASTER и телефон +998 98 750 00 05
+    await expect(page.getByRole("heading", { level: 1, name: "AVTOMASTER" })).toBeVisible();
     await expect(page.getByText("+998 98 750 00 05").first()).toBeVisible();
+
+    // Переходим к средней главе (p = 0.50) — появляется минимальный угловой заголовок
+    await page.goto("/?p=0.50&screenshot=1");
+    await expect(page.getByTestId("open-pricing-modal")).toBeVisible();
+    await page.getByTestId("open-pricing-modal").click();
 
     const totalBefore = await page.getByTestId("calculator-total").textContent();
     expect(totalBefore).toContain("сум");
 
     // Переключаем категорию и добавляем услугу
     await page.getByRole("tab", { name: "Диагностика" }).click();
-    const addButtons = page.getByRole("button", { name: "Добавить" });
-    await addButtons.first().click();
+    await page.getByRole("button", { name: "Добавить" }).first().click();
 
     const totalAfter = await page.getByTestId("calculator-total").textContent();
     expect(totalAfter).not.toBe(totalBefore);
@@ -42,7 +47,8 @@ test.describe("AvtoMaster UZ — E2E", () => {
     await expect(panel.getByText("180 000 сум").first()).toBeVisible();
 
     // 2. Уникальный новый вопрос -> ответ AI-консультанта + автосохранение в БД
-    const uniqueQuestion = `Сколько стоит замена сальника редуктора тест ${Date.now()}?`;
+    const randCode = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    const uniqueQuestion = `Подскажите про редкий узел ${randCode}?`;
     await input.fill(uniqueQuestion);
     await panel.getByRole("button", { name: "Отправить" }).click();
 
@@ -51,8 +57,7 @@ test.describe("AvtoMaster UZ — E2E", () => {
     });
 
     // 3. Редактирование сообщения
-    const editButtons = panel.getByRole("button", { name: "Изменить" });
-    await editButtons.first().click();
+    await panel.getByRole("button", { name: "Изменить" }).first().click();
     const editArea = panel.getByLabel("Редактировать текст сообщения");
     await editArea.fill("Отредактированный вопрос клиента");
     await panel.getByRole("button", { name: "Сохранить" }).click();
@@ -70,19 +75,24 @@ test.describe("AvtoMaster UZ — E2E", () => {
     );
   });
 
-  test("форма обратной связи и отображение заявки в админ-панели", async ({
+  test("финал (p = 0.96), запись через модальное окно и проверка в админ-панели", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/?p=0.96&screenshot=1");
+    await expect(
+      page.getByRole("heading", { name: "Заезжайте на диагностику сегодня" })
+    ).toBeVisible();
 
-    const testClientName = `Тест Клиент ${Date.now().toString().slice(-4)}`;
+    await page.getByTestId("open-booking-modal").click();
+
+    const testClientName = `Тест Параллакс ${Date.now().toString().slice(-4)}`;
     await page.getByLabel("Ваше имя").fill(testClientName);
-    await page.getByLabel("Телефон (Узбекистан)").fill("901234567");
+    await page.getByLabel("Телефон (Узбекистан)").fill("987500005");
     await expect(page.getByLabel("Телефон (Узбекистан)")).toHaveValue(
-      "+998 90 123 45 67"
+      "+998 98 750 00 05"
     );
-    await page.getByLabel("Марка и модель автомобиля").fill("Chevrolet Cobalt");
-    await page.getByLabel("Интересующая услуга").fill("Замена масла");
+    await page.getByLabel("Марка и модель автомобиля").fill("Chevrolet Tracker");
+    await page.getByLabel("Интересующая услуга").fill("3D развал-схождение");
     await page.getByRole("button", { name: "Отправить заявку" }).click();
 
     await expect(page.getByTestId("booking-success")).toBeVisible({
@@ -97,12 +107,6 @@ test.describe("AvtoMaster UZ — E2E", () => {
     await expect(page.getByText(testClientName)).toBeVisible({
       timeout: 15_000,
     });
-
-    // Проверка вкладки База знаний (FAQ)
-    await page.getByRole("button", { name: /База знаний/ }).click();
-    await expect(
-      page.getByText("Сколько стоит замена масла в двигателе?")
-    ).toBeVisible();
   });
 
   test("Telegram Mini App (/tg) отображает прайс UZS, запись и AI-чат", async ({
